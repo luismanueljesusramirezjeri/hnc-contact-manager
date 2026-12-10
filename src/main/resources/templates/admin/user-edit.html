@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Editar usuario | HNC Contact Manager</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}">HNC Contact Manager</a><nav><a th:href="@{/admin/users}">Usuarios</a></nav></header>
+<main class="container narrow">
+    <section class="card">
+        <h1>Editar usuario</h1>
+        <p class="muted">El rol no se puede modificar. La contraseña actual nunca se muestra.</p>
+        <p>Estado: <strong th:text="${account.enabled ? 'Habilitado' : 'Deshabilitado'}"></strong></p>
+        <form th:action="@{/admin/users/{id}(id=${account.id})}" th:object="${user}" method="post"
+              class="stack" data-live-validation novalidate>
+            <label for="username">Usuario</label>
+            <input id="username" th:field="*{username}" minlength="3" maxlength="30"
+                   pattern="[\p{L}\p{N}._-]+" autocomplete="username" required
+                   data-validation-field="username" data-required-message="El nombre de usuario es obligatorio."
+                   data-min-length-message="El nombre de usuario debe tener entre 3 y 30 caracteres."
+                   data-max-length-message="El nombre de usuario debe tener entre 3 y 30 caracteres."
+                   data-pattern-message="El nombre de usuario solo puede contener letras, números, puntos, guiones y guiones bajos.">
+            <span class="field-error" data-validation-error-for="username"
+                  th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+            <div class="actions">
+                <button type="submit">Guardar cambios</button>
+                <a class="button secondary" th:href="@{/admin/users/{id}/password(id=${account.id})}">Restablecer contraseña</a>
+                <a class="button secondary" th:href="@{/admin/users}">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/form-validation.js}" defer></script>
+</body>
+</html>

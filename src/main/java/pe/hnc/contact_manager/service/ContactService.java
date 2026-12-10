@@ -35,6 +35,9 @@ import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -58,7 +61,7 @@ public class ContactService {
     ) {
         this.contactRepository = contactRepository;
         if (photoStorageDirectory.isBlank()) {
-            throw new IllegalArgumentException("Contact photo storage directory must be configured");
+            throw new IllegalArgumentException("Debe configurarse el directorio de fotografías");
         }
         this.photoStorageDirectory = Paths.get(photoStorageDirectory).toAbsolutePath().normalize();
     }
@@ -67,6 +70,21 @@ public class ContactService {
     public List<Contact> listContacts(User actor) {
         requireActiveUser(actor);
         List<Contact> contacts = contactRepository.findAll();
+        contacts.forEach(this::initializeAssociations);
+        return contacts;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Contact> searchContacts(String query, User actor) {
+        requireActiveUser(actor);
+        if (query == null || query.isBlank()) {
+            return listContacts(actor);
+        }
+        String term = query.trim();
+        List<Contact> contacts = contactRepository
+                .findByDniContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                        term, term, term
+                );
         contacts.forEach(this::initializeAssociations);
         return contacts;
     }
@@ -99,9 +117,10 @@ public class ContactService {
     public Contact createContact(@Valid ContactCreateDTO contactCreateDTO, MultipartFile photo, User actor) {
         requireActiveUser(actor);
         Objects.requireNonNull(contactCreateDTO, "Contact data is required");
+        validateUniqueEmails(contactCreateDTO.emails());
 
         if (contactRepository.existsByDni(contactCreateDTO.dni())) {
-            throw new IllegalArgumentException("A contact with this DNI already exists");
+            throw new IllegalArgumentException("Ya existe un contacto con ese DNI");
         }
 
         String photoPath = storePhoto(photo);
@@ -123,6 +142,7 @@ public class ContactService {
     public Contact updateContact(Long id, @Valid ContactUpdateDTO contactUpdateDTO, MultipartFile newPhoto, User actor) {
         requireActiveUser(actor);
         Objects.requireNonNull(contactUpdateDTO, "Contact data is required");
+        validateUniqueEmails(contactUpdateDTO.emails());
 
         Contact contact = contactRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Contact not found: " + id));
@@ -159,7 +179,7 @@ public class ContactService {
 
     private void replacePhones(Contact contact, List<String> phones) {
         if (phones == null || phones.isEmpty()) {
-            throw new IllegalArgumentException("At least one phone number is required");
+            throw new IllegalArgumentException("Agrega al menos un teléfono");
         }
 
         contact.getPhones().clear();
@@ -173,7 +193,7 @@ public class ContactService {
 
     private void replaceEmails(Contact contact, List<String> emails) {
         if (emails == null || emails.isEmpty()) {
-            throw new IllegalArgumentException("At least one email address is required");
+            throw new IllegalArgumentException("Agrega al menos un correo electrónico");
         }
 
         contact.getEmails().clear();
@@ -187,16 +207,16 @@ public class ContactService {
 
     private String storePhoto(MultipartFile photo) {
         if (photo == null || photo.isEmpty()) {
-            throw new IllegalArgumentException("A contact photo is required");
+            throw new IllegalArgumentException("Selecciona una fotografía para el contacto");
         }
         if (photo.getSize() > MAX_PHOTO_SIZE) {
-            throw new IllegalArgumentException("Contact photos must not exceed 2 MB");
+            throw new IllegalArgumentException("La fotografía no puede superar los 2 MB");
         }
 
         try (InputStream input = photo.getInputStream()) {
             byte[] contents = input.readNBytes((int) MAX_PHOTO_SIZE + 1);
             if (contents.length > MAX_PHOTO_SIZE) {
-                throw new IllegalArgumentException("Contact photos must not exceed 2 MB");
+                throw new IllegalArgumentException("La fotografía no puede superar los 2 MB");
             }
 
             String extension = detectImageExtension(contents);
@@ -232,18 +252,18 @@ public class ContactService {
                 && contents[11] == 'P') {
             return ".webp";
         }
-        throw new IllegalArgumentException("Contact photo must be a JPG, PNG, or WebP image");
+        throw new IllegalArgumentException("La fotografía debe estar en formato JPG, PNG o WebP");
     }
 
     private void validateDecodableImage(byte[] contents, String extension) {
         try (ImageInputStream imageInput = ImageIO.createImageInputStream(new ByteArrayInputStream(contents))) {
             if (imageInput == null) {
-                throw new IllegalArgumentException("Contact photo is not a valid image");
+                throw new IllegalArgumentException("La fotografía no es una imagen válida");
             }
 
             var readers = ImageIO.getImageReaders(imageInput);
             if (!readers.hasNext()) {
-                throw new IllegalArgumentException("Contact photo is not a valid image");
+                throw new IllegalArgumentException("La fotografía no es una imagen válida");
             }
 
             ImageReader reader = readers.next();
@@ -257,25 +277,39 @@ public class ContactService {
                     default -> false;
                 };
                 if (!supportedFormat) {
-                    throw new IllegalArgumentException("Contact photo is not a valid image");
+                    throw new IllegalArgumentException("La fotografía no es una imagen válida");
                 }
 
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
                 if (width > MAX_PHOTO_WIDTH || height > MAX_PHOTO_HEIGHT) {
-                    throw new IllegalArgumentException("Contact photo dimensions must not exceed 4096 by 4096 pixels");
+                    throw new IllegalArgumentException("La fotografía no puede superar 4096 x 4096 píxeles");
                 }
 
                 BufferedImage decodedImage = reader.read(0);
                 if (decodedImage == null) {
-                    throw new IllegalArgumentException("Contact photo is not a valid image");
+                    throw new IllegalArgumentException("La fotografía no es una imagen válida");
                 }
                 decodedImage.flush();
             } finally {
                 reader.dispose();
             }
+        } catch (IllegalArgumentException exception) {
+            throw exception;
         } catch (IOException | RuntimeException exception) {
-            throw new IllegalArgumentException("Contact photo is corrupt or invalid", exception);
+            throw new IllegalArgumentException("La fotografía está dañada o no se puede leer", exception);
+        }
+    }
+
+    private void validateUniqueEmails(List<String> emails) {
+        if (emails == null) {
+            return;
+        }
+        Set<String> normalizedEmails = new HashSet<>();
+        for (String email : emails) {
+            if (email != null && !normalizedEmails.add(email.trim().toLowerCase(Locale.ROOT))) {
+                throw new IllegalArgumentException("No repitas direcciones de correo en el mismo contacto");
+            }
         }
     }
 
@@ -305,7 +339,7 @@ public class ContactService {
     private void requireAdministrator(User actor) {
         requireActiveUser(actor);
         if (actor.getRole() != Role.ADMIN) {
-            throw new SecurityException("Only administrators can delete contacts");
+            throw new SecurityException("Solo administradores pueden modificar contactos");
         }
     }
 

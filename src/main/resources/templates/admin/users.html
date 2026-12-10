@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Usuarios | HNC Contact Manager</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}">HNC Contact Manager</a><nav><a th:href="@{/contacts}">Contactos</a><a th:href="@{/}">Inicio</a></nav></header>
+<main class="container">
+    <div class="page-heading">
+        <div><h1>Usuarios</h1><p class="muted">Solo ADMIN puede administrar cuentas. Las contraseñas nunca se muestran.</p></div>
+        <a class="button" th:href="@{/admin/users/new}">Registrar usuario</a>
+    </div>
+    <div class="notice success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <div class="notice error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+    <div class="card table-wrap">
+        <table>
+            <thead><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Fecha de registro</th><th>Acciones</th></tr></thead>
+            <tbody>
+            <tr th:each="user : ${users}">
+                <td th:text="${user.username}"></td>
+                <td th:text="${user.role}"></td>
+                <td th:text="${user.enabled ? 'Habilitado' : 'Deshabilitado'}"></td>
+                <td th:text="${#temporals.format(user.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                <td>
+                    <div class="actions" th:if="${user.role.name() == 'USER'}">
+                        <a class="button secondary" th:href="@{/admin/users/{id}/edit(id=${user.id})}">Editar</a>
+                        <a class="button secondary" th:href="@{/admin/users/{id}/password(id=${user.id})}">Restablecer contraseña</a>
+                        <form th:action="@{/admin/users/{id}/enabled(id=${user.id})}" method="post" class="inline-form">
+                            <input type="hidden" name="enabled" th:value="${!user.enabled}">
+                            <button class="button secondary" type="submit"
+                                    th:text="${user.enabled ? 'Deshabilitar' : 'Habilitar'}"></button>
+                        </form>
+                    </div>
+                    <span class="muted" th:if="${user.role.name() == 'ADMIN'}">Cuenta administrativa protegida</span>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(users)}"><td colspan="5" class="muted">No hay usuarios registrados.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

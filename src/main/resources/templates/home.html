@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inicio | HNC Contact Manager</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" th:href="@{/}">HNC Contact Manager</a>
+    <nav>
+        <a th:href="@{/contacts}">Contactos</a>
+        <a th:if="${isAdmin}" th:href="@{/admin/users}">Usuarios</a>
+        <span th:text="${username}"></span>
+        <form th:action="@{/logout}" method="post" class="inline-form"><button class="button secondary" type="submit">Cerrar sesión</button></form>
+    </nav>
+</header>
+<main class="container">
+    <section class="card">
+        <h1>Bienvenido, <span th:text="${username}"></span></h1>
+        <p>Administra desde aquí los contactos compartidos de la empresa.</p>
+        <a class="button" th:href="@{/contacts}">Ir a contactos</a>
+    </section>
+</main>
+</body>
+</html>

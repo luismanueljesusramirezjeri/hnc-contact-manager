@@ -20,14 +20,10 @@ El objetivo es construir una aplicación funcional, segura, mantenible y correct
 - MariaDB 10.4.32.
 - MariaDB Connector/J.
 - Jakarta Validation.
+- Spring Security para autenticación, autorización y protección CSRF.
 - Spring Security Crypto para el manejo de contraseñas.
-- HTML, CSS y JavaScript (previstos para la interfaz).
+- Thymeleaf, HTML, CSS y JavaScript para la interfaz.
 - JUnit 6 y Mockito para pruebas.
-
-### Tecnologías previstas
-
-- Thymeleaf para las vistas.
-- Spring Security para autenticación, autorización y protección de rutas.
 
 No asumir que todas las dependencias están instaladas o configuradas. Revisar primero el `pom.xml` y verificar las versiones reales mediante Maven.
 
@@ -113,6 +109,15 @@ No incorporar MapStruct, ORM adicionales ni frameworks frontend independientes s
 - Utilizar BCrypt mediante un `PasswordEncoder` centralizado.
 - Proteger las rutas que requieran autenticación.
 - Implementar controles de autorización según los roles definidos.
+- Mantener la autorización en las rutas y servicios; ocultar acciones en las vistas no reemplaza los controles del servidor.
+- ADMIN puede consultar, buscar, crear, editar y eliminar contactos.
+- USER puede consultar, buscar, crear y editar contactos compartidos; solo ADMIN puede eliminar contactos.
+- Solo ADMIN puede consultar y administrar usuarios.
+- Los formularios de administración no deben aceptar roles del cliente; el alta normal asigna `USER`.
+- Las cuentas ADMIN, incluida la cuenta inicial, no se pueden editar, deshabilitar ni restablecer desde la administración de usuarios.
+- Comprobar el estado habilitado de la cuenta en solicitudes autenticadas para revocar sesiones existentes de cuentas deshabilitadas.
+- En el inicio de sesión, las credenciales inválidas muestran un mensaje genérico y las cuentas deshabilitadas muestran «Tu cuenta está inactiva. Comunícate con la administración.» sin permitir autenticación.
+- Mantener CSRF habilitado en las operaciones POST.
 - Validar y controlar los archivos cargados.
 - Evitar exponer información personal innecesariamente.
 - No almacenar claves, contraseñas ni secretos reales en el repositorio.
@@ -130,11 +135,10 @@ Las reglas de negocio deben estar documentadas y aplicarse en el servidor.
 La aplicación utiliza una agenda empresarial compartida.
 
 - Todos los usuarios activos pueden consultar los contactos registrados.
-- Todos los usuarios activos pueden crear nuevos contactos.
-- Todos los usuarios activos pueden actualizar contactos existentes.
-- Únicamente los usuarios con rol `ADMIN` pueden eliminar contactos.
-- El campo `createdBy` identifica al usuario que registró el contacto y tiene finalidad de auditoría.
-- El usuario que creó un contacto no obtiene propiedad exclusiva sobre él.
+- Los usuarios activos con rol `ADMIN` pueden crear, actualizar y eliminar contactos.
+- Los usuarios activos con rol `USER` pueden crear y actualizar contactos compartidos, pero no eliminarlos.
+- El campo `createdBy` identifica al usuario que registró el contacto y tiene finalidad exclusivamente de auditoría.
+- Ningún contacto es propiedad exclusiva de la cuenta que lo creó.
 - La visibilidad de los contactos no debe restringirse por el usuario que los creó.
 
 ### 7.2. Validaciones de contactos
@@ -158,13 +162,16 @@ No asumir nuevas reglas de negocio que todavía no hayan sido definidas. Present
 
 ### 7.3. Gestión de usuarios
 
-- El nombre de usuario debe ser obligatorio y no superar los 50 caracteres.
+- El nombre de usuario debe tener entre 3 y 30 caracteres y usar únicamente letras, números, punto, guion o guion bajo.
 - Las contraseñas deben tener como mínimo 8 caracteres.
 - Las contraseñas no deben superar los 72 bytes UTF-8 admitidos por BCrypt.
 - Las contraseñas deben almacenarse mediante hashing seguro.
 - El registro de usuarios está restringido a usuarios con rol `ADMIN`.
 - Los nuevos usuarios registrados mediante este proceso reciben el rol `USER`.
 - Los usuarios deshabilitados no deben poder autenticarse.
+- Los usuarios deshabilitados no deben poder continuar utilizando una sesión autenticada previamente.
+- ADMIN puede crear cuentas USER, cambiar el username de cuentas USER, restablecer sus contraseñas y cambiar su estado.
+- No se permite eliminar cuentas ni cambiar roles desde las operaciones web.
 
 ## 8. Uso del agente IA
 

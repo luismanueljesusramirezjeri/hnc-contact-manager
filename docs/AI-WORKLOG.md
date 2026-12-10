@@ -24,24 +24,27 @@ El proyecto se desarrolla utilizando una arquitectura monolítica organizada por
 | Java 21 | Lenguaje de programación | Incorporado |
 | Spring Boot 4.2.0 | Framework principal | Incorporado |
 | Maven | Gestión de dependencias | Incorporado |
-| Spring MVC | Aplicación web y solicitudes HTTP | Dependencia incorporada |
+| Spring MVC | Aplicación web y solicitudes HTTP | Incorporado |
 | Spring Data JPA | Persistencia | Incorporado |
 | Hibernate | ORM | Incorporado mediante JPA |
 | MariaDB 10.4.32 | Base de datos relacional | Configurada |
 | MariaDB Connector/J | Conexión con MariaDB | Incorporado |
 | Jakarta Validation | Validaciones de datos | Incorporado |
+| Spring Security | Autenticación y autorización web | Incorporado |
+| Spring Session JDBC | Persistencia de sesiones | Incorporado |
+| Thymeleaf | Vistas del servidor | Incorporado |
 | Spring Security Crypto | Hash de contraseñas con BCrypt | Incorporado |
 | WebP ImageIO | Procesamiento de imágenes WebP | Incorporado |
-| JUnit 6 | Pruebas unitarias | Incorporado |
+| JUnit | Pruebas automatizadas | Incorporado |
 | Mockito | Simulación de dependencias | Incorporado |
 
-### Tecnologías y funcionalidades pendientes
+### Verificaciones pendientes
 
-- Spring Security completo para autenticación y autorización web.
-- Thymeleaf para las vistas.
-- Verificación de la conexión e integración real con MariaDB.
-- Gestión de sesiones persistentes.
-- Interfaz web para la administración de contactos.
+- Verificación del comportamiento de Spring Session JDBC en un entorno de despliegue.
+- Revisión de la configuración específica de producción.
+- Verificación de compatibilidad con versiones de MariaDB superiores a la utilizada durante las pruebas.
+
+Los principales flujos funcionales fueron verificados en el entorno de desarrollo.
 
 ## 3. Registro de actividades
 
@@ -100,7 +103,7 @@ El proyecto se desarrolla utilizando una arquitectura monolítica organizada por
 - Definición de relaciones entre contactos, teléfonos, correos y usuarios.
 - Incorporación de restricciones y validaciones en los modelos y DTO.
 
-**Estado:** implementado parcialmente. La verificación de integración real con MariaDB y las pruebas de integración están pendientes.
+**Estado:** implementado e integrado con la aplicación y MariaDB.
 
 ### Actividad 04: Implementación de servicios de negocio
 
@@ -122,7 +125,7 @@ El proyecto se desarrolla utilizando una arquitectura monolítica organizada por
 - Restricción del registro de usuarios al rol `ADMIN`.
 - Asignación del rol `USER` a los usuarios registrados.
 
-**Estado:** implementado parcialmente. Falta integrar los servicios con controladores y autenticación web.
+**Estado:** implementado y verificado mediante pruebas automatizadas y flujos manuales.
 
 ### Actividad 05: Definición de reglas de negocio
 
@@ -132,13 +135,13 @@ El proyecto se desarrolla utilizando una arquitectura monolítica organizada por
 
 - La agenda es compartida entre los usuarios activos.
 - Todos los usuarios activos pueden consultar los contactos.
-- Todos los usuarios activos pueden crear contactos.
-- Todos los usuarios activos pueden actualizar contactos.
-- Solo los usuarios con rol `ADMIN` pueden eliminar contactos.
+- La política inicial limitaba las operaciones de modificación a `ADMIN`.
+- Posteriormente, la matriz de permisos fue ajustada para permitir que `USER` también pueda crear y actualizar contactos compartidos.
+- La eliminación de contactos permanece restringida a `ADMIN`.
 - El campo `createdBy` permite identificar al usuario que registró un contacto y cumple una función de auditoría.
 - La creación de un contacto no otorga propiedad exclusiva sobre este.
 
-**Estado:** definido e incorporado en la lógica de servicios. La aplicación integral de estas reglas en las rutas y controladores está pendiente.
+**Estado:** reglas definidas e incorporadas en los servicios, las rutas y los controladores.
 
 ### Actividad 06: Pruebas unitarias de ContactService
 
@@ -147,7 +150,7 @@ El proyecto se desarrolla utilizando una arquitectura monolítica organizada por
 **Actividades realizadas:**
 
 - Creación de `ContactServiceTest`.
-- Configuración de pruebas con JUnit 6 y Mockito.
+- Configuración de pruebas con JUnit y Mockito.
 - Simulación de dependencias mediante mocks.
 - Pruebas de listado y búsqueda de contactos.
 - Pruebas de creación y actualización.
@@ -155,13 +158,13 @@ El proyecto se desarrolla utilizando una arquitectura monolítica organizada por
 - Pruebas de procesamiento y validación de fotografías.
 - Pruebas de eliminación y autorización según el rol del usuario.
 
-**Resultado:**
+**Resultado histórico:**
 
-- 33 pruebas unitarias ejecutadas.
+- 34 pruebas unitarias ejecutadas.
 - Todas las pruebas finalizaron correctamente.
 - Ejecución verificada desde IntelliJ IDEA.
 
-**Estado:** completado para `ContactService`.
+**Estado:** completado para la etapa registrada. La suite fue ampliada posteriormente hasta alcanzar 37 pruebas de `ContactServiceTest`.
 
 ### Actividad 07: Implementación y pruebas del servicio de usuarios
 
@@ -178,16 +181,87 @@ El proyecto se desarrolla utilizando una arquitectura monolítica organizada por
 - Creación de `UserServiceTest`.
 - Pruebas de los escenarios de registro y autenticación.
 
-**Resultado:**
+**Resultado histórico:**
 
-- 10 pruebas de `UserServiceTest` ejecutadas.
+- 11 pruebas de `UserServiceTest` ejecutadas.
 - Todas las pruebas finalizaron correctamente.
 
-**Estado:** completado a nivel de servicio. La integración con Spring Security y la gestión de sesiones están pendientes.
+**Estado:** integrado con Spring Security y controladores web. La persistencia de sesiones se encuentra implementada; su verificación específica en un entorno de despliegue permanece pendiente.
+
+### Actividad 08: Revisión integral de validaciones y presentación
+
+**Objetivo:** uniformar las validaciones server-side y los mensajes presentados, conservar datos válidos al fallar formularios y aplicar formato común a fechas.
+
+**Actividades realizadas:**
+
+- Validación de nombres y apellidos de 2 a 50 caracteres, con letras Unicode y separadores admitidos.
+- Validación de DNI, teléfonos y correos en creación y actualización, incluyendo longitud máxima y duplicados dentro de un contacto.
+- Alineación de nombres de usuario a 3–30 caracteres y restricciones de contraseña con límite BCrypt de 72 bytes UTF-8.
+- Presentación de mensajes de validación en los campos correspondientes y omisión del valor de contraseña al volver a mostrar formularios.
+- Validación complementaria en navegador para campos, correos duplicados y fotografías; el servidor conserva la validación autoritativa.
+- Aplicación del formato `dd/MM/yyyy HH:mm` en las vistas que muestran fechas.
+- Pruebas de límites y datos inválidos, renderizado de errores y formato de fechas.
+
+**Verificación:** `.\mvnw.cmd clean test`; 60 pruebas ejecutadas, sin fallos ni errores.
+
+**Estado:** completado y verificado.
+
+### Actividad 09: Validación dinámica de formularios
+
+**Objetivo:** actualizar errores de validación del navegador conforme el usuario modifica los campos, sin dejar mensajes obsoletos tras corregirlos.
+
+**Actividades realizadas:**
+
+- Creación de un validador JavaScript compartido para contacto, registro e inicio de sesión.
+- Validación en eventos `input`, `change` y `focusout`, con mensajes en español y sin errores iniciales hasta interacción, excepto errores del servidor.
+- Revalidación dinámica para campos añadidos o quitados, cantidad mínima y correos duplicados.
+- Conservación de la validación de fotografías en el cliente y de todas las reglas de autoridad en el servidor.
+- Pruebas MVC para verificar la carga del validador común y su integración en los formularios.
+
+**Verificación:** `.\mvnw.cmd clean test`; 62 pruebas ejecutadas, sin fallos ni errores. `node --check` confirmó la sintaxis del JavaScript.
+
+**Estado:** implementado y verificado. La interacción manual de los formularios fue comprobada durante la validación funcional.
+
+### Actividad 10: Autorización por roles y administración de usuarios
+
+**Objetivo:** aplicar la matriz ADMIN/USER en rutas y servicios y permitir la administración segura de cuentas USER.
+
+**Decisiones implementadas:**
+
+- USER puede consultar, buscar, crear y editar contactos compartidos; ADMIN además puede eliminarlos y administrar usuarios.
+- La administración de usuarios y las mutaciones de cuenta se limitan a ADMIN. El servicio modifica únicamente cuentas con rol USER; las cuentas ADMIN quedan protegidas.
+- El alta mantiene el rol USER y BCrypt. La edición de username, el restablecimiento de contraseña y el cambio de estado no reciben ni aceptan campos de rol.
+- Un filtro consulta el estado de la cuenta en solicitudes autenticadas e invalida sesiones de usuarios deshabilitados.
+- No se añadió eliminación de usuarios ni se modificó la persistencia JDBC de sesiones.
+- El listado de usuarios utiliza DTO sin contraseña; se añadió búsqueda compartida por nombre, apellido o DNI.
+
+**Pruebas:** permisos HTTP para ADMIN/USER, operaciones de servicios, protección de cuentas ADMIN, unicidad de username, BCrypt, auto-deshabilitación y revocación de sesión.
+
+**Estado:** implementado y verificado mediante pruebas automatizadas y pruebas manuales de permisos.
+
+### Actividad 11: Ajuste de permisos USER y errores de inicio de sesión
+
+**Objetivo:** permitir a USER crear y editar contactos compartidos sin conceder eliminación ni acceso a la administración de usuarios, y diferenciar credenciales incorrectas de cuentas inactivas.
+
+**Cambios:**
+
+- Rutas de formulario, creación y edición y servicios de contacto permiten estas operaciones a cuentas habilitadas.
+- La eliminación sigue limitada a ADMIN en Spring Security y `ContactService`.
+- Las vistas muestran a USER los accesos de creación y edición, pero no eliminación ni administración de usuarios.
+
+**Autenticación:**
+
+- Fallos de credenciales redirigen a `/login?error` con un mensaje genérico.
+- `DisabledException` redirige a `/login?disabled` con el mensaje específico solicitado.
+- Se conserva Spring Security, CSRF, BCrypt, Spring Session JDBC y el filtro de revocación de sesiones existentes.
+
+**Verificación:** `.\mvnw.cmd clean test` ejecutó 81 pruebas, todas exitosas. La revisión de cambios mediante `git diff --check` no reportó errores de formato.
+
+**Estado:** completado. Los flujos principales de autenticación, autorización, administración de usuarios y gestión de contactos fueron verificados manualmente.
 
 ## 4. Registro de propuestas y decisiones de IA
 
-Durante el desarrollo se utiliza la IA para analizar la implementación existente, proponer soluciones y revisar los cambios.
+Durante el desarrollo se utilizó la IA para analizar la implementación existente, proponer soluciones y revisar los cambios.
 
 Las decisiones técnicas relevantes deben registrarse indicando:
 
@@ -201,11 +275,11 @@ Las decisiones técnicas relevantes deben registrarse indicando:
 
 **Necesidad:** definir cómo los usuarios interactúan con los contactos registrados.
 
-**Decisión:** se estableció una agenda compartida donde los usuarios activos pueden consultar, crear y actualizar contactos. La eliminación queda reservada al rol `ADMIN`.
+**Decisión vigente:** la agenda es compartida. USER y ADMIN pueden consultar, crear y editar contactos; solo ADMIN puede eliminarlos y administrar cuentas.
 
 **Justificación:** los contactos pertenecen a la organización y no exclusivamente al usuario que los registra.
 
-**Resultado:** reglas incorporadas en los lineamientos del proyecto y contempladas en la lógica de servicios.
+**Resultado:** reglas incorporadas en lineamientos, rutas, vistas y lógica de servicios. Esta política vigente sustituye la decisión inicial registrada en la Actividad 05.
 
 ## 5. Pruebas y verificaciones
 
@@ -213,15 +287,22 @@ Las decisiones técnicas relevantes deben registrarse indicando:
 |---|---|
 | Compilación inicial con Maven | Exitosa |
 | Resolución del árbol de dependencias | Exitosa |
-| Pruebas unitarias de ContactService | 33 exitosas |
-| Pruebas de UserService | 10 exitosas |
-| Prueba de contexto de la aplicación | 1 exitosa |
-| Total de pruebas ejecutadas | 44 exitosas |
+| Pruebas de ContactService | 37 exitosas |
+| Pruebas de UserService | 15 exitosas |
+| ContactManagerApplicationTests | 20 exitosas |
+| ContactNameValidationTest | 4 exitosas |
+| AdminUserInitializerTest | 3 exitosas |
+| EnabledAccountSessionFilterTest | 2 exitosas |
+| Total de pruebas automatizadas | 81 exitosas |
 | Revisión de formato de cambios con `git diff --check` | Sin errores reportados |
-| Pruebas de integración con MariaDB | Pendientes |
-| Pruebas de controladores | Pendientes |
-| Pruebas de autenticación y sesiones | Pendientes |
-| Verificación integral de la aplicación | Pendiente |
+| Conexión y ejecución de la aplicación con MariaDB | Verificada en entorno de desarrollo |
+| Flujos de autenticación y autorización | Verificados manualmente |
+| Gestión de contactos y usuarios | Verificada manualmente |
+| Persistencia y recuperación de fotografías después de reiniciar la aplicación | Verificada manualmente |
+| Revocación de sesión de cuenta deshabilitada | Cubierta mediante pruebas automatizadas |
+| Revisión de Spring Session JDBC en un entorno de despliegue | Pendiente |
+
+Los resultados de pruebas de cada actividad se conservan como historial. El total de 81 pruebas corresponde a la última ejecución registrada.
 
 No se registrarán pruebas como exitosas si no han sido ejecutadas y verificadas.
 
@@ -234,28 +315,22 @@ Durante el desarrollo se establecieron los siguientes criterios:
 - Utilizar validaciones del lado del servidor.
 - Aplicar BCrypt para el almacenamiento seguro de contraseñas.
 - Validar las fotografías antes de almacenarlas.
-- Utilizar pruebas unitarias para verificar la lógica de negocio.
+- Utilizar pruebas automatizadas para verificar la lógica de negocio.
 - Mantener una agenda compartida con permisos diferenciados según el rol.
 - Evitar documentar funcionalidades como terminadas antes de verificarlas.
 - Revisar los cambios antes de realizar commits.
+- Mantener la autorización en las rutas y los servicios, sin depender únicamente de los controles visuales.
+- Conservar las decisiones aprobadas y evitar cambios de arquitectura innecesarios.
 
 Esta sección se actualizará conforme se identifiquen nuevos problemas, correcciones y aprendizajes.
 
 ## 7. Pendientes
 
-- Verificar la conexión e integración real con MariaDB.
-- Definir y probar la estrategia de inicialización del primer usuario `ADMIN`.
-- Completar la autenticación y autorización con Spring Security.
-- Implementar la persistencia y administración de sesiones.
-- Desarrollar los controladores de usuarios y contactos.
-- Implementar las vistas con Thymeleaf.
-- Desarrollar la interfaz web de gestión de contactos.
-- Verificar las reglas de acceso desde las solicitudes HTTP.
-- Implementar pruebas de integración.
-- Verificar el almacenamiento y recuperación de fotografías.
-- Completar la documentación de instalación y ejecución.
-- Ejecutar las pruebas generales del proyecto.
+- Verificar el comportamiento de las sesiones persistentes en un entorno de despliegue.
+- Revisar la configuración de producción.
+- Verificar compatibilidad con versiones de MariaDB superiores a la utilizada durante las pruebas.
+- Evaluar posibles mejoras futuras, como paginación, recuperación de contraseñas y auditoría ampliada.
 
 ---
 
-**Nota:** Este documento se actualizará progresivamente durante el desarrollo. Solo se registrarán actividades, decisiones y resultados que hayan sido realizados o comprobados.
+**Nota:** Este documento registra las actividades, decisiones y resultados realizados o comprobados durante el desarrollo de HNC Contact Manager. Las verificaciones pendientes se mantienen diferenciadas de las funcionalidades implementadas.

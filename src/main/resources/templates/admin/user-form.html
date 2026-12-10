@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registrar usuario | HNC Contact Manager</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}">HNC Contact Manager</a><nav><a th:href="@{/admin/users}">Usuarios</a></nav></header>
+<main class="container narrow">
+    <section class="card">
+        <h1>Registrar usuario</h1>
+        <p class="muted">Las cuentas nuevas se crean con el rol USER.</p>
+        <div class="notice error" data-clear-on-input th:if="${formError}" th:text="${formError}"></div>
+        <form th:action="@{/admin/users}" th:object="${user}" method="post" class="stack"
+              data-live-validation novalidate>
+            <label for="username">Usuario</label>
+            <input id="username" th:field="*{username}" minlength="3" maxlength="30"
+                   pattern="[\p{L}\p{N}._-]+" autocomplete="username" required
+                   data-validation-field="username" data-required-message="El nombre de usuario es obligatorio."
+                   data-min-length-message="El nombre de usuario debe tener entre 3 y 30 caracteres."
+                   data-max-length-message="El nombre de usuario debe tener entre 3 y 30 caracteres."
+                   data-pattern-message="El nombre de usuario solo puede contener letras, números, puntos, guiones y guiones bajos.">
+            <span class="field-error" data-validation-error-for="username"
+                  th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></span>
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password"
+                   aria-describedby="password-help" required data-validation-field="password"
+                   data-max-utf8-bytes="72" data-required-message="La contraseña es obligatoria."
+                   data-min-length-message="La contraseña debe tener al menos 8 caracteres."
+                   data-byte-limit-message="La contraseña no puede superar los 72 bytes en UTF-8.">
+            <span class="field-error" data-validation-error-for="password"
+                  th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+            <span class="field-error" data-validation-error-for="password"
+                  th:if="${#fields.hasErrors('passwordWithinBcryptByteLimit')}"
+                  th:errors="*{passwordWithinBcryptByteLimit}"></span>
+            <p id="password-help" class="muted">Mínimo 8 caracteres; máximo 72 bytes UTF-8.</p>
+            <div class="actions">
+                <button type="submit">Crear usuario</button>
+                <a class="button secondary" th:href="@{/admin/users}">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/form-validation.js}" defer></script>
+</body>
+</html>

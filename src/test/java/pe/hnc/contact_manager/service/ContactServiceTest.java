@@ -166,6 +166,23 @@ class ContactServiceTest {
     }
 
     @Test
+    void searchContacts_shouldReturnMatchingResultsForRegularUser() {
+        User actor = createUser(Role.USER);
+        Contact contact = createContact();
+        when(contactRepository
+                .findByDniContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                        "ada", "ada", "ada"
+                ))
+                .thenReturn(List.of(contact));
+
+        assertEquals(List.of(contact), contactService.searchContacts(" ada ", actor));
+        verify(contactRepository)
+                .findByDniContainingIgnoreCaseOrFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
+                        "ada", "ada", "ada"
+                );
+    }
+
+    @Test
     void listContacts_shouldRejectDisabledUser() {
         User actor = createUser(Role.USER);
         actor.setEnabled(false);
@@ -176,6 +193,24 @@ class ContactServiceTest {
         );
 
         verifyNoInteractions(contactRepository);
+    }
+
+    @Test
+    void createContact_shouldAllowRegularUserToAddToSharedDirectory() throws IOException {
+        User actor = createUser(Role.USER);
+        when(contactRepository.existsByDni("12345678")).thenReturn(false);
+        when(contactRepository.save(any(Contact.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        TransactionSynchronizationManager.initSynchronization();
+
+        try {
+            Contact result = contactService.createContact(createDTO(), createJpegPhoto(), actor);
+            assertSame(actor, result.getCreatedBy());
+            assertEquals("Luis", result.getFirstName());
+            verify(contactRepository).save(any(Contact.class));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     // --------------------------------------------------
@@ -414,6 +449,22 @@ class ContactServiceTest {
     }
 
     @Test
+    void createContact_shouldRejectDuplicateEmailsWithinContact() {
+        ContactCreateDTO dto = new ContactCreateDTO(
+                "Luis", "Ramirez", "12345678", List.of("987654321"),
+                List.of("person@example.com", " Person@example.com ")
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> contactService.createContact(dto, null, createUser(Role.ADMIN))
+        );
+
+        assertTrue(exception.getMessage().contains("No repitas direcciones de correo"));
+        verifyNoInteractions(contactRepository);
+    }
+
+    @Test
     void createContact_shouldRejectUnsupportedPhotoFormat() {
         User actor = createUser(Role.ADMIN);
 
@@ -614,7 +665,7 @@ class ContactServiceTest {
 
     @Test
     void updateContact_shouldUpdateDataWithoutNewPhoto() {
-        User actor = createUser(Role.USER);
+        User actor = createUser(Role.ADMIN);
         Contact contact = createContact();
 
         when(contactRepository.findById(1L))
@@ -644,7 +695,7 @@ class ContactServiceTest {
 
     @Test
     void updateContact_shouldRejectNonexistentContact() {
-        User actor = createUser(Role.USER);
+        User actor = createUser(Role.ADMIN);
 
         when(contactRepository.findById(99L))
                 .thenReturn(Optional.empty());
@@ -679,7 +730,7 @@ class ContactServiceTest {
 
     @Test
     void updateContact_shouldRejectNullDto() {
-        User actor = createUser(Role.USER);
+        User actor = createUser(Role.ADMIN);
 
         assertThrows(
                 NullPointerException.class,
@@ -698,7 +749,7 @@ class ContactServiceTest {
     void updateContact_shouldReplacePhotoAndDeletePreviousAfterCommit()
             throws IOException {
 
-        User actor = createUser(Role.USER);
+        User actor = createUser(Role.ADMIN);
         Contact contact = createContact();
 
         Path previousPhoto = tempDirectory.resolve("old-photo.jpg");
@@ -740,7 +791,7 @@ class ContactServiceTest {
     void updateContact_shouldDeleteNewPhotoAfterRollback()
             throws IOException {
 
-        User actor = createUser(Role.USER);
+        User actor = createUser(Role.ADMIN);
         Contact contact = createContact();
 
         when(contactRepository.findById(1L))
@@ -772,6 +823,21 @@ class ContactServiceTest {
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    @Test
+    void updateContact_shouldAllowRegularUserToEditSharedContact() {
+        User actor = createUser(Role.USER);
+        Contact contact = createContact();
+        when(contactRepository.findById(1L)).thenReturn(Optional.of(contact));
+        when(contactRepository.save(any(Contact.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Contact result = contactService.updateContact(1L, updateDTO(), null, actor);
+
+        assertEquals("Luis Actualizado", result.getFirstName());
+        assertSame(actor, result.getUpdatedBy());
+        verify(contactRepository).save(contact);
     }
 
     // --------------------------------------------------

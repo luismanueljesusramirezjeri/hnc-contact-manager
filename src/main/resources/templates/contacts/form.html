@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${formTitle + ' | HNC Contact Manager'}"></title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar"><a class="brand" th:href="@{/}">HNC Contact Manager</a><nav><a th:href="@{/contacts}">Contactos</a></nav></header>
+<main class="container narrow">
+    <section class="card">
+        <h1 th:text="${formTitle}"></h1>
+        <div class="notice error" data-clear-on-input th:if="${formError}" th:text="${formError}"></div>
+        <form th:action="${formAction}" th:object="${contact}" method="post" enctype="multipart/form-data"
+              class="stack" data-live-validation novalidate>
+            <label for="firstName">Nombre</label>
+            <input id="firstName" th:field="*{firstName}" minlength="2" maxlength="50"
+                   pattern="[\p{L}][\p{L}\p{M}]*(?:[ '\u2019-][\p{L}][\p{L}\p{M}]*)*" required
+                   data-validation-field="firstName" data-required-message="El nombre es obligatorio."
+                   data-pattern-message="El nombre debe tener entre 2 y 50 caracteres y solo puede contener letras, espacios, guiones y apóstrofes."
+                   data-min-length-message="El nombre debe tener entre 2 y 50 caracteres."
+                   data-max-length-message="El nombre debe tener entre 2 y 50 caracteres.">
+            <span class="field-error" data-validation-error-for="firstName"
+                  th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></span>
+            <label for="lastName">Apellido</label>
+            <input id="lastName" th:field="*{lastName}" minlength="2" maxlength="50"
+                   pattern="[\p{L}][\p{L}\p{M}]*(?:[ '\u2019-][\p{L}][\p{L}\p{M}]*)*" required
+                   data-validation-field="lastName" data-required-message="El apellido es obligatorio."
+                   data-pattern-message="El apellido debe tener entre 2 y 50 caracteres y solo puede contener letras, espacios, guiones y apóstrofes."
+                   data-min-length-message="El apellido debe tener entre 2 y 50 caracteres."
+                   data-max-length-message="El apellido debe tener entre 2 y 50 caracteres.">
+            <span class="field-error" data-validation-error-for="lastName"
+                  th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></span>
+            <div th:if="${contactId == null}">
+                <label for="dni">DNI</label>
+                <input id="dni" th:field="*{dni}" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required
+                       data-validation-field="dni" data-required-message="El DNI es obligatorio."
+                       data-pattern-message="El DNI debe contener exactamente 8 dígitos.">
+                <span class="field-error" data-validation-error-for="dni"
+                      th:if="${#fields.hasErrors('dni')}" th:errors="*{dni}"></span>
+            </div>
+            <div th:if="${contactId != null}">
+                <label>DNI</label>
+                <p class="readonly" th:text="${existingDni}"></p>
+            </div>
+
+            <fieldset>
+                <legend>Teléfonos (9 dígitos, comienzan con 9)</legend>
+                <div id="phones" class="stack compact" data-validation-list="phones" data-min-items="1"
+                     data-min-message="Agrega al menos un teléfono.">
+                    <div th:each="phone, stat : ${contact.phones}" class="stack compact" data-validation-item>
+                        <input name="phones" th:value="${phone}" data-validation-field="phones"
+                               inputmode="numeric" pattern="9[0-9]{8}" maxlength="9" required aria-label="Teléfono"
+                               data-required-message="El teléfono es obligatorio."
+                               data-pattern-message="El teléfono debe tener 9 dígitos y comenzar con 9.">
+                        <span class="field-error" data-validation-error-for="phones"
+                              th:if="${#fields.hasErrors('phones[__${stat.index}__]')}"
+                              th:errors="*{phones[__${stat.index}__]}"></span>
+                        <button type="button" class="button secondary remove-field" data-remove-field
+                                aria-label="Quitar teléfono">Quitar</button>
+                    </div>
+                </div>
+                <span class="field-error" data-validation-group-error="phones"
+                      th:if="${#fields.hasErrors('phones')}" th:errors="*{phones}"></span>
+                <button type="button" class="button secondary" data-add-field="phones">Agregar teléfono</button>
+            </fieldset>
+
+            <fieldset>
+                <legend>Correos electrónicos</legend>
+                <div id="emails" class="stack compact" data-validation-list="emails" data-min-items="1"
+                     data-min-message="Agrega al menos un correo electrónico.">
+                    <div th:each="email, stat : ${contact.emails}" class="stack compact" data-validation-item>
+                        <input name="emails" type="email" maxlength="254" th:value="${email}" required
+                               aria-label="Correo electrónico" data-validation-field="emails"
+                               data-required-message="El correo electrónico es obligatorio."
+                               data-type-message="Ingresa una dirección de correo electrónico válida."
+                               data-max-length-message="El correo electrónico no puede superar los 254 caracteres.">
+                        <span class="field-error" data-validation-error-for="emails"
+                              th:if="${#fields.hasErrors('emails[__${stat.index}__]')}"
+                              th:errors="*{emails[__${stat.index}__]}"></span>
+                        <button type="button" class="button secondary remove-field" data-remove-field
+                                aria-label="Quitar correo electrónico">Quitar</button>
+                    </div>
+                </div>
+                <span class="field-error" data-validation-group-error="emails"
+                      th:if="${#fields.hasErrors('emails')}" th:errors="*{emails}"></span>
+                <span class="field-error" data-validation-group-error="emails"
+                      th:if="${#fields.hasErrors('emailsUnique')}" th:errors="*{emailsUnique}"></span>
+                <button type="button" class="button secondary" data-add-field="emails">Agregar correo</button>
+            </fieldset>
+
+            <div>
+                <label for="photo" th:text="${contactId == null ? 'Fotografía (JPG, PNG o WebP; máximo 2 MB)' : 'Cambiar fotografía (opcional; JPG, PNG o WebP; máximo 2 MB)'}"></label>
+                <input id="photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                       data-validation-field="photo" data-photo-validation
+                       data-required-message="Selecciona una fotografía para el contacto."
+                       th:required="${contactId == null}">
+                <span class="field-error" data-validation-error-for="photo"
+                      th:if="${photoError}" th:text="${photoError}"></span>
+                <img th:if="${photoPath != null}" class="photo-preview" th:src="@{/contacts/photos/{filename}(filename=${photoPath})}" alt="Fotografía actual del contacto">
+            </div>
+            <div class="actions">
+                <button type="submit">Guardar</button>
+                <a class="button secondary" th:href="${contactId == null ? '/contacts' : '/contacts/' + contactId}">Cancelar</a>
+            </div>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/form-validation.js}" defer></script>
+</body>
+</html>

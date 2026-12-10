@@ -19,3 +19,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Fotografías cargadas por los usuarios
+uploads/contact-photos/

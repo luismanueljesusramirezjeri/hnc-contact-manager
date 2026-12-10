@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contactos | HNC Contact Manager</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" th:href="@{/}">HNC Contact Manager</a>
+    <nav><a th:href="@{/}">Inicio</a><a th:if="${isAdmin}" th:href="@{/admin/users}">Usuarios</a>
+        <form th:action="@{/logout}" method="post" class="inline-form"><button class="button secondary" type="submit">Cerrar sesión</button></form>
+    </nav>
+</header>
+<main class="container">
+    <div class="page-heading">
+        <div><h1>Contactos</h1><p class="muted">Directorio compartido de la empresa.</p></div>
+        <a class="button" th:href="@{/contacts/new}">Nuevo contacto</a>
+    </div>
+    <div class="notice success" th:if="${successMessage}" th:text="${successMessage}"></div>
+    <form th:action="@{/contacts}" method="get" class="search-form">
+        <label for="contact-search">Buscar por nombre, apellido o DNI</label>
+        <div class="actions">
+            <input id="contact-search" type="search" name="q" th:value="${query}" maxlength="100">
+            <button type="submit">Buscar</button>
+            <a class="button secondary" th:if="${query != ''}" th:href="@{/contacts}">Limpiar</a>
+        </div>
+    </form>
+    <div class="card table-wrap">
+        <table>
+            <thead><tr><th>Nombre</th><th>DNI</th><th>Teléfonos</th><th>Correos</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="contact : ${contacts}">
+                <td th:text="${contact.firstName + ' ' + contact.lastName}"></td>
+                <td th:text="${contact.dni}"></td>
+                <td><span th:each="phone, stat : ${contact.phones}" th:text="${phone.phone + (stat.last ? '' : ', ')}"></span></td>
+                <td><span th:each="email, stat : ${contact.emails}" th:text="${email.email + (stat.last ? '' : ', ')}"></span></td>
+                <td><a th:href="@{/contacts/{id}(id=${contact.id})}">Ver</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(contacts)}"><td colspan="5" class="muted"
+                    th:text="${query == '' ? 'Aún no hay contactos registrados.' : 'No se encontraron contactos.'}"></td></tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>
