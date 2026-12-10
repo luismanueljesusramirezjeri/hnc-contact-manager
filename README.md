@@ -99,13 +99,30 @@ También se realizaron verificaciones manuales de autenticación, permisos por r
 
 ## Reglas de negocio
 
-La aplicación contempla una agenda empresarial compartida.
+La aplicación contempla una agenda empresarial compartida. Los contactos registrados pueden ser consultados y gestionados por los usuarios habilitados, de acuerdo con los permisos de cada rol.
 
-- ADMIN puede consultar, buscar, registrar, actualizar y eliminar contactos.
-- USER puede consultar, buscar, visualizar, registrar y editar contactos compartidos, pero no eliminarlos.
+### Gestión y permisos de contactos
+
+- **ADMIN:** puede consultar, buscar, registrar, actualizar y eliminar contactos.
+- **USER:** puede consultar, buscar, visualizar, registrar y editar contactos compartidos, pero no eliminarlos.
 - Todos los usuarios habilitados pueden acceder a la agenda compartida.
 - El campo `createdBy` conserva información de auditoría sobre el usuario que registró el contacto.
 - La creación de un contacto no otorga propiedad exclusiva sobre él.
+
+Esta decisión permite que la información de clientes y proveedores permanezca centralizada y disponible para los usuarios autorizados, sin depender de quién registró originalmente cada contacto.
+
+### Validaciones de contactos
+
+- **Nombres y apellidos:** son obligatorios y deben tener entre 2 y 50 caracteres. Se permiten letras Unicode, espacios, guiones y apóstrofes. Esta regla evita registros vacíos o nombres con caracteres no permitidos, sin restringir nombres compuestos.
+- **DNI:** es obligatorio, debe contener exactamente 8 dígitos y ser único en la agenda. Se utiliza para identificar a cada contacto y evitar registros duplicados.
+- **Teléfonos:** cada contacto debe tener al menos un teléfono. Se aceptan números móviles peruanos de 9 dígitos que comiencen con 9, según la regla adoptada para este ejercicio.
+- **Correos electrónicos:** cada contacto debe tener al menos un correo electrónico, con formato válido y un máximo de 254 caracteres. No se permiten correos repetidos dentro del mismo contacto; para esta comprobación se ignoran los espacios externos y las diferencias entre mayúsculas y minúsculas.
+- **Medios de contacto:** se exige al menos un teléfono y un correo electrónico para asegurar que cada registro disponga de vías de comunicación.
+- **Fotografía:** es obligatoria al registrar un contacto. Se aceptan archivos JPG, PNG y WebP, con un tamaño máximo de 2 MB y dimensiones máximas de 4096 × 4096 píxeles. Se valida el contenido real del archivo y no solamente su extensión, para reducir el riesgo de aceptar archivos que no correspondan a imágenes válidas.
+- **Actualización del DNI:** el DNI no se modifica desde el formulario de edición, debido a que funciona como identificador del contacto.
+- **Actualización de fotografía:** al editar un contacto puede conservarse la fotografía existente sin cargar otra. Si se reemplaza, la fotografía anterior se elimina después de confirmar la transacción.
+
+Estas validaciones buscan mantener la integridad de la información, reducir registros incompletos y evitar datos inconsistentes en la agenda compartida.
 
 ## Roles y administración de usuarios
 
