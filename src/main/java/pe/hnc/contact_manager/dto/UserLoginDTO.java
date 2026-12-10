@@ -1,4 +1,9 @@
 package pe.hnc.contact_manager.dto;
 
-public class UserLoginDTO {
+import jakarta.validation.constraints.NotBlank;
+
+public record UserLoginDTO(
+        @NotBlank String username,
+        @NotBlank String password
+) {
 }
